@@ -29,6 +29,27 @@ export function PhotoCapture({ onText }: Props) {
     return () => pagesRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
   }, []);
 
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const [needsKey, setNeedsKey] = useState(false);
+
+  /** Opens the camera or photo picker, or explains why it can't (no key saved on this device). */
+  function open(input: React.RefObject<HTMLInputElement | null>) {
+    setError("");
+    if (!hasKey) {
+      setNeedsKey(true);
+      return;
+    }
+    input.current?.click();
+  }
+
+  function onPicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    void addFiles(files).finally(() => {
+      e.target.value = ""; // allow picking the same photo again
+    });
+  }
+
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
     setError("");
@@ -82,40 +103,40 @@ export function PhotoCapture({ onText }: Props) {
 
   return (
     <div className="photo-capture stack">
+      {/* Real buttons that open visually hidden file inputs: more reliable on mobile browsers than
+          labels wrapping display:none inputs, and they always respond to a tap. */}
+      <input
+        ref={cameraInput}
+        className="sr-only"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        tabIndex={-1}
+        aria-hidden
+        onChange={onPicked}
+      />
+      <input ref={galleryInput} className="sr-only" type="file" accept="image/*" multiple tabIndex={-1} aria-hidden onChange={onPicked} />
       <div className="row wrap">
-        <label className={`btn btn-small${!hasKey ? " disabled" : ""}`} aria-disabled={!hasKey}>
+        <button type="button" className="btn btn-small" onClick={() => open(cameraInput)} disabled={!!busy}>
           📷 Take a photo
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            disabled={!hasKey || !!busy}
-            onChange={(e) => {
-              void addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        <label className={`btn btn-small btn-ghost${!hasKey ? " disabled" : ""}`} aria-disabled={!hasKey}>
+        </button>
+        <button type="button" className="btn btn-small btn-ghost" onClick={() => open(galleryInput)} disabled={!!busy}>
           🖼️ Choose photos
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={!hasKey || !!busy}
-            onChange={(e) => {
-              void addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        </button>
         <span className="muted small">Handwritten or printed — one photo per page.</span>
       </div>
 
-      {!hasKey && (
-        <p className="muted small">
-          Reading photos uses AI. <a href="#/settings">Add your Anthropic API key in Settings</a> to turn it on.
-        </p>
+      {needsKey ? (
+        <div className="photo-note" role="alert">
+          <strong>Reading photos needs an Anthropic API key on this device.</strong> Keys are saved per device, so a key
+          added on another phone or computer isn't available here. <a href="#/settings">Add your key in Settings →</a>
+        </div>
+      ) : (
+        !hasKey && (
+          <p className="muted small">
+            Reading photos uses AI. <a href="#/settings">Add your Anthropic API key in Settings</a> to turn it on.
+          </p>
+        )
       )}
 
       {pages.length > 0 && (

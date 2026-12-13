@@ -242,9 +242,6 @@ details summary { cursor: pointer; font-weight: 600; }
 .key-notes { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 
 /* ── Photo capture ── */
-.photo-capture input[type="file"] { display: none; }
-.photo-capture label.btn { cursor: pointer; }
-.btn.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .thumb { margin: 0; width: 7.5rem; }
 .thumb img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
