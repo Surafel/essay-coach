@@ -2,7 +2,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Served from a sub-path on GitHub Pages (e.g. /essay-coach/); "/" everywhere else.
+const base = process.env.BASE_PATH ?? "/";
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -14,17 +18,17 @@ export default defineConfig({
         description: "Age-aware essay feedback and writing practice that works offline.",
         theme_color: "#4338ca",
         background_color: "#f7f7fb",
-        id: "/",
-        start_url: "/",
-        scope: "/",
+        id: "./",
+        start_url: "./",
+        scope: "./",
         display: "standalone",
         orientation: "any",
         lang: "en",
         dir: "ltr",
         categories: ["education", "productivity"],
         shortcuts: [
-          { name: "Check an essay", short_name: "Write", url: "/#/", icons: [{ src: "pwa-192.png", sizes: "192x192" }] },
-          { name: "Practice exercises", short_name: "Practice", url: "/#/practice", icons: [{ src: "pwa-192.png", sizes: "192x192" }] },
+          { name: "Check an essay", short_name: "Write", url: "./#/", icons: [{ src: "pwa-192.png", sizes: "192x192" }] },
+          { name: "Practice exercises", short_name: "Practice", url: "./#/practice", icons: [{ src: "pwa-192.png", sizes: "192x192" }] },
         ],
         icons: [
           { src: "pwa-192.png", sizes: "192x192", type: "image/png" },

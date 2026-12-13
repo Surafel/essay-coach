@@ -1,5 +1,8 @@
 import { AiReviewSchema, type AgeBand, type AiReview } from "../../../shared/types";
 
+/** False on static-only deployments (e.g. GitHub Pages) where no AI server is running. */
+export const AI_AVAILABLE = import.meta.env.VITE_AI_ENABLED !== "false";
+
 /** Where the proxy lives. Same origin by default (Vite proxies /api in dev); override at build time. */
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 

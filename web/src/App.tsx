@@ -35,7 +35,7 @@ export function App() {
     <>
       <header className="topbar">
         <a href="#/" className="brand" aria-label="Essay Coach home">
-          <img src="/favicon.svg" alt="" width={28} height={28} />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />
           <span>Essay Coach</span>
         </a>
         <div className="topbar-right">

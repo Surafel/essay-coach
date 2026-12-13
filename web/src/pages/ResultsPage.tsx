@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SKILL_LABELS } from "../../../shared/types";
-import { requestAiReview } from "../ai/client";
+import { AI_AVAILABLE, requestAiReview } from "../ai/client";
 import { EssayView } from "../components/EssayView";
 import { RubricChart } from "../components/RubricChart";
 import { getEssay, saveEssay, type EssayRecord } from "../db/db";
@@ -127,6 +127,11 @@ export function ResultsPage({ id }: { id?: string }) {
             </ul>
             <a className="btn" href={`#/practice/${essay.id}`}>Practise with AI exercises →</a>
           </>
+        ) : !AI_AVAILABLE ? (
+          <p className="muted">
+            AI feedback isn't set up on this site. The quick check above covers spelling, punctuation, sentences,
+            vocabulary and structure, and works fully offline.
+          </p>
         ) : (
           <>
             <p>
