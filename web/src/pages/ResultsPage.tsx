@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SKILL_LABELS } from "../../../shared/types";
-import { AI_AVAILABLE, requestAiReview } from "../ai/client";
+import { SERVER_AVAILABLE, getApiKey, requestAiReview } from "../ai/client";
 import { EssayView } from "../components/EssayView";
 import { RubricChart } from "../components/RubricChart";
 import { getEssay, saveEssay, type EssayRecord } from "../db/db";
@@ -12,11 +12,13 @@ export function ResultsPage({ id }: { id?: string }) {
   const [aiState, setAiState] = useState<"idle" | "loading" | "error">("idle");
   const [aiError, setAiError] = useState("");
   const [consent, setConsent] = useState(false);
+  const [hasKey, setHasKey] = useState(false);
   const online = useOnline();
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (id) getEssay(id).then((e) => setEssay(e ?? null));
+    getApiKey().then((k) => setHasKey(!!k));
     return () => abort.current?.abort();
   }, [id]);
 
@@ -127,11 +129,15 @@ export function ResultsPage({ id }: { id?: string }) {
             </ul>
             <a className="btn" href={`#/practice/${essay.id}`}>Practise with AI exercises →</a>
           </>
-        ) : !AI_AVAILABLE ? (
-          <p className="muted">
-            AI feedback isn't set up on this site. The quick check above covers spelling, punctuation, sentences,
-            vocabulary and structure, and works fully offline.
-          </p>
+        ) : !hasKey && !SERVER_AVAILABLE ? (
+          <>
+            <p>
+              For deeper feedback on ideas, argument and voice, an AI writing coach (Claude) can review this essay. To
+              turn it on, add an Anthropic API key in Settings.
+            </p>
+            <a className="btn" href="#/settings">Add an API key in Settings →</a>
+            <p className="muted small">The quick check above works without a key, even offline.</p>
+          </>
         ) : (
           <>
             <p>
@@ -140,7 +146,7 @@ export function ResultsPage({ id }: { id?: string }) {
             </p>
             <label className="consent">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              I understand my essay will be sent over the internet to an AI service for review.
+              I understand my essay will be sent over the internet to Anthropic's AI (Claude) for review.
             </label>
             <button
               className="btn btn-primary"

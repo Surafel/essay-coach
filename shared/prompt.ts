@@ -1,4 +1,4 @@
-import type { AgeBand } from "../../shared/types";
+import type { AgeBand } from "./types";
 
 const AUDIENCE: Record<AgeBand, string> = {
   "8-10":

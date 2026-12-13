@@ -11,9 +11,10 @@ weak areas with inline highlights, and gives targeted exercises to improve them.
   capitalization and punctuation, passive voice, wordiness, vague words, sentence length and variety,
   vocabulary range, paragraphing, transitions and topic consistency. Scores are 1–4 on six skills, judged
   against age-band targets (`web/src/rubrics/ageBands.ts`).
-- **AI review on request only.** On a results page, the writer can tick a consent box and press
-  *Get full AI feedback*. Only then is the essay sent to the small server in `server/`, which calls Claude
-  (Sonnet 5.5 by default) and returns structured scores, quoted improvements and custom exercises.
+- **AI review on request only.** On a results page, the writer ticks a consent box and presses
+  *Get full AI feedback*. Only then is the essay sent to Claude (Sonnet 5.5), which returns structured scores,
+  quoted improvements and custom exercises. The call uses the API key saved in Settings, or, if none is saved,
+  the optional proxy server in `server/` (used in local development).
 - **No accounts.** Essays, scores and exercise progress live in IndexedDB in the browser.
 
 ## Run it
@@ -36,22 +37,17 @@ npm start -w server           # the AI proxy, if you want AI feedback
 
 Every push to `main` is tested and deployed to GitHub Pages by `.github/workflows/deploy-pages.yml`.
 
-### AI server on Render
+### AI feedback with your own key
 
-`render.yaml` describes the AI server as a Render Blueprint (free plan). To deploy it:
+The hosted site has no server. To use AI feedback, open **Settings → AI feedback key** and paste an Anthropic
+API key (create one at https://console.anthropic.com/settings/keys). The app checks the key, saves it in that
+browser only, and sends essays from the browser straight to Anthropic when you press *Get full AI feedback*.
+Reviews are billed to that key's account. Only add a key on a device you trust, and consider a monthly spend
+limit in the Anthropic Console.
 
-1. Open https://dashboard.render.com/blueprint/new, connect GitHub and pick this repo.
-2. Enter your `ANTHROPIC_API_KEY` when Render asks for it, then **Apply**.
-3. Copy the service URL (e.g. `https://essay-coach-api.onrender.com`) and set it as the GitHub repo variable
-   `AI_API_BASE` (`gh variable set AI_API_BASE --body <url>`), then re-run the Pages workflow.
-
-Without `AI_API_BASE` the Pages site is built offline-only and shows a note instead of the AI button.
-Render's free plan sleeps after 15 minutes idle, so the first AI review after a pause can take about a minute.
-Spending is bounded by `RATE_LIMIT_PER_HOUR` (per user) and `DAILY_LIMIT` (all users) in `render.yaml`.
-
-To host it elsewhere, deploy `web/dist` to any static host and run `server/` somewhere Node can run. If they're on different
-origins, build the web app with `VITE_API_BASE=https://your-api.example` and add the web origin to
-`ALLOWED_ORIGINS` in `server/.env`.
+To host it elsewhere, deploy `web/dist` to any static host. If you'd rather keep one shared key on a server
+instead of asking users for keys, run `server/` somewhere Node can run, build the web app with
+`VITE_API_BASE=https://your-api.example`, and add the web origin to `ALLOWED_ORIGINS` in `server/.env`.
 
 ## Server settings (`server/.env`)
 

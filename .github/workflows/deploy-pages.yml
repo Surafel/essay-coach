@@ -30,10 +30,8 @@ jobs:
         env:
           # Project sites are served from https://<user>.github.io/<repo>/
           BASE_PATH: /${{ github.event.repository.name }}/
-          # Set the repo variable AI_API_BASE (e.g. https://essay-coach-api.onrender.com) to turn on AI
-          # feedback; without it the site is built offline-only and hides the AI button.
-          VITE_API_BASE: ${{ vars.AI_API_BASE }}
-          VITE_AI_ENABLED: ${{ vars.AI_API_BASE != '' && 'true' || 'false' }}
+          # Static hosting: no proxy server. AI feedback uses the key each person adds in Settings.
+          VITE_AI_SERVER: "false"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

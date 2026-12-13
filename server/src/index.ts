@@ -1,20 +1,19 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import { AiReviewSchema, ReviewRequestSchema } from "../../shared/types";
-import { systemPrompt } from "./prompt";
+import { DEFAULT_MODEL, ReviewError, runReview } from "../../shared/review";
+import { ReviewRequestSchema } from "../../shared/types";
 
 const PORT = Number(process.env.PORT ?? 8787);
-const MODEL = process.env.CLAUDE_MODEL ?? "claude-sonnet-5-5";
+const MODEL = process.env.CLAUDE_MODEL ?? DEFAULT_MODEL;
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? "http://localhost:5173,http://localhost:4173").split(",");
 const RATE_LIMIT_PER_HOUR = Number(process.env.RATE_LIMIT_PER_HOUR ?? 20);
 /** Cap on AI reviews across all users per UTC day, to bound the API bill on a public deployment. */
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT ?? 200);
-/** Behind a hosting proxy (Render, Fly, …) the client's IP comes from X-Forwarded-For. */
+/** Behind a hosting proxy (Fly.io, a load balancer, …) the client's IP comes from X-Forwarded-For. */
 const TRUST_PROXY = process.env.TRUST_PROXY === "true";
 
 // Reads ANTHROPIC_API_KEY (or an `ant auth login` profile) from the environment.
@@ -63,40 +62,22 @@ app.post("/api/review", bodyLimit({ maxSize: 200 * 1024 }), async (c) => {
   }
 
   try {
-    const response = await client.beta.messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
-      system: systemPrompt(ageBand),
-      messages: [{ role: "user", content: `<essay>\n${text}\n</essay>` }],
-      output_config: { effort: "medium", format: betaZodOutputFormat(AiReviewSchema) },
-      // On a safety-classifier decline, let the API retry on its recommended fallback model.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    });
-
-    if (response.stop_reason === "refusal") {
-      return c.json({ error: "The AI reviewer declined to review this essay." }, 422);
-    }
-    if (response.stop_reason === "max_tokens") {
-      return c.json({ error: "The review was too long to finish. Try a shorter essay." }, 502);
-    }
-    // Validate again with the full schema (score ranges etc.) before trusting the output.
-    const review = AiReviewSchema.safeParse(response.parsed_output);
-    if (!review.success) return c.json({ error: "The AI returned an unexpected response. Please try again." }, 502);
-    return c.json(review.data);
+    return c.json(await runReview(client, text, ageBand, MODEL));
   } catch (err) {
+    if (err instanceof ReviewError) return c.json({ error: err.message }, err.kind === "refused" ? 422 : 502);
     if (err instanceof Anthropic.AuthenticationError) {
       return c.json({ error: "The server's Anthropic API key is missing or invalid." }, 503);
     }
     if (err instanceof Anthropic.RateLimitError) {
       return c.json({ error: "The AI service is busy. Please try again in a minute." }, 503);
     }
+    // APIConnectionError is a subclass of APIError, so check it first.
+    if (err instanceof Anthropic.APIConnectionError) {
+      return c.json({ error: "Could not reach the AI service." }, 502);
+    }
     if (err instanceof Anthropic.APIError) {
       console.error("Claude API error", err.status, err.message);
       return c.json({ error: "The AI service returned an error." }, 502);
-    }
-    if (err instanceof Anthropic.APIConnectionError) {
-      return c.json({ error: "Could not reach the AI service." }, 502);
     }
     throw err;
   }

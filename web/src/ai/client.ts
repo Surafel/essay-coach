@@ -1,17 +1,39 @@
 import { AiReviewSchema, type AgeBand, type AiReview } from "../../../shared/types";
+import { getSetting, setSetting } from "../db/db";
 
-/** False on static-only deployments (e.g. GitHub Pages) where no AI server is running. */
-export const AI_AVAILABLE = import.meta.env.VITE_AI_ENABLED !== "false";
+/**
+ * True when an Essay Coach proxy server is available (local development). Static deployments such as
+ * GitHub Pages build with VITE_AI_SERVER=false and rely on the user's own key from Settings instead.
+ */
+export const SERVER_AVAILABLE = import.meta.env.VITE_AI_SERVER !== "false";
 
 /** Where the proxy lives. Same origin by default (Vite proxies /api in dev); override at build time. */
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
+const KEY_SETTING = "anthropicApiKey";
+export const getApiKey = () => getSetting<string>(KEY_SETTING, "");
+export const saveApiKey = (key: string) => setSetting(KEY_SETTING, key.trim());
+export const removeApiKey = () => setSetting(KEY_SETTING, "");
+
+export async function testApiKey(key: string): Promise<void> {
+  const { testKey } = await import("./browser");
+  await testKey(key.trim());
+}
+
 /**
- * Sends the essay to the Essay Coach server for a Claude review.
- * Only ever called from an explicit user action — the offline evaluator is the default.
+ * Gets a Claude review of the essay. Only ever called from an explicit user action — the offline
+ * evaluator is the default. Uses the key saved in Settings if there is one, otherwise the proxy server.
  */
 export async function requestAiReview(text: string, ageBand: AgeBand, signal?: AbortSignal): Promise<AiReview> {
   if (!navigator.onLine) throw new Error("You're offline. Connect to the internet to get AI feedback.");
+
+  const key = await getApiKey();
+  if (key) {
+    const { reviewWithKey } = await import("./browser");
+    return reviewWithKey(key, text, ageBand);
+  }
+  if (!SERVER_AVAILABLE) throw new Error("Add your Anthropic API key in Settings to use AI feedback.");
+
   let res: Response;
   try {
     res = await fetch(`${API_BASE}/api/review`, {
