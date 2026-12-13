@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AGE_BANDS, type AgeBand } from "../../../shared/types";
 import { analysisWorker } from "../analysis/client";
+import { PhotoCapture } from "../components/PhotoCapture";
 import { getSetting, saveEssay, setSetting } from "../db/db";
 import { navigate } from "../hooks";
 import { BANDS } from "../rubrics/ageBands";
@@ -20,6 +21,8 @@ export function WritePage() {
   const [{ title, text }, setDraft] = useState(loadDraft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Set after a photo is transcribed: null = no photo used, "" = no extra note from the AI. */
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
 
   useEffect(() => {
     getSetting<AgeBand>("ageBand", "11-13").then(setAgeBand);
@@ -62,6 +65,7 @@ export function WritePage() {
         evaluation,
       });
       setDraft({ title: "", text: "" });
+      setPhotoNote(null);
       navigate(`/results/${id}`);
     } catch (e) {
       setError(`Something went wrong while checking your essay. ${(e as Error).message}`);
@@ -105,6 +109,25 @@ export function WritePage() {
           <span>Title (optional)</span>
           <input value={title} onChange={(e) => setDraft({ title: e.target.value, text })} placeholder="My essay" />
         </label>
+
+        <div className="field">
+          <span>Written on paper?</span>
+          <PhotoCapture
+            onText={(read, note) => {
+              // Append so a second batch of pages doesn't wipe what's already there.
+              setDraft((d) => ({ title: d.title, text: d.text.trim() ? `${d.text.trimEnd()}\n\n${read}` : read }));
+              setPhotoNote(note);
+            }}
+          />
+        </div>
+
+        {photoNote !== null && (
+          <div className="photo-note" role="status">
+            <strong>Check the text below matches the writing.</strong> Fix any words the AI read wrongly (marked{" "}
+            <code>[?]</code> if it couldn't read them), but leave the writer's own mistakes. Those are what the feedback is for.
+            {photoNote && <p className="small">{photoNote}</p>}
+          </div>
+        )}
 
         <label className="field">
           <span>Your essay</span>
