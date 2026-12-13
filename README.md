@@ -35,8 +35,19 @@ npm start -w server           # the AI proxy, if you want AI feedback
 ```
 
 Every push to `main` is tested and deployed to GitHub Pages by `.github/workflows/deploy-pages.yml`.
-The Pages build has no AI server, so it's built with `VITE_AI_ENABLED=false` and shows a note instead of the
-AI button.
+
+### AI server on Render
+
+`render.yaml` describes the AI server as a Render Blueprint (free plan). To deploy it:
+
+1. Open https://dashboard.render.com/blueprint/new, connect GitHub and pick this repo.
+2. Enter your `ANTHROPIC_API_KEY` when Render asks for it, then **Apply**.
+3. Copy the service URL (e.g. `https://essay-coach-api.onrender.com`) and set it as the GitHub repo variable
+   `AI_API_BASE` (`gh variable set AI_API_BASE --body <url>`), then re-run the Pages workflow.
+
+Without `AI_API_BASE` the Pages site is built offline-only and shows a note instead of the AI button.
+Render's free plan sleeps after 15 minutes idle, so the first AI review after a pause can take about a minute.
+Spending is bounded by `RATE_LIMIT_PER_HOUR` (per user) and `DAILY_LIMIT` (all users) in `render.yaml`.
 
 To host it elsewhere, deploy `web/dist` to any static host and run `server/` somewhere Node can run. If they're on different
 origins, build the web app with `VITE_API_BASE=https://your-api.example` and add the web origin to
@@ -50,6 +61,8 @@ origins, build the web app with `VITE_API_BASE=https://your-api.example` and add
 | `CLAUDE_MODEL` | `claude-sonnet-5-5` | Model for AI reviews (e.g. `claude-opus-5-5` for higher quality). |
 | `RATE_LIMIT_PER_HOUR` | `20` | AI reviews allowed per IP address per hour. |
 | `ALLOWED_ORIGINS` | localhost dev/preview | Comma-separated origins allowed to call the API. |
+| `DAILY_LIMIT` | `200` | AI reviews allowed per day across all users. |
+| `TRUST_PROXY` | `false` | `true` behind a hosting proxy, so rate limits use the real client IP. |
 
 ## Tests
 

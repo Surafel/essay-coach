@@ -12,6 +12,10 @@ const PORT = Number(process.env.PORT ?? 8787);
 const MODEL = process.env.CLAUDE_MODEL ?? "claude-sonnet-5-5";
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? "http://localhost:5173,http://localhost:4173").split(",");
 const RATE_LIMIT_PER_HOUR = Number(process.env.RATE_LIMIT_PER_HOUR ?? 20);
+/** Cap on AI reviews across all users per UTC day, to bound the API bill on a public deployment. */
+const DAILY_LIMIT = Number(process.env.DAILY_LIMIT ?? 200);
+/** Behind a hosting proxy (Render, Fly, …) the client's IP comes from X-Forwarded-For. */
+const TRUST_PROXY = process.env.TRUST_PROXY === "true";
 
 // Reads ANTHROPIC_API_KEY (or an `ant auth login` profile) from the environment.
 const client = new Anthropic();
@@ -25,6 +29,7 @@ app.get("/api/health", (c) => c.json({ ok: true, model: MODEL }));
 const hits = new Map<string, { count: number; resetAt: number }>();
 function rateLimited(ip: string): boolean {
   const now = Date.now();
+  if (hits.size > 10_000) for (const [k, v] of hits) if (v.resetAt < now) hits.delete(k); // drop expired windows
   const entry = hits.get(ip);
   if (!entry || entry.resetAt < now) {
     hits.set(ip, { count: 1, resetAt: now + 3_600_000 });
@@ -34,13 +39,28 @@ function rateLimited(ip: string): boolean {
   return entry.count > RATE_LIMIT_PER_HOUR;
 }
 
+const daily = { day: "", count: 0 };
+function dailyCapReached(): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  if (daily.day !== today) Object.assign(daily, { day: today, count: 0 });
+  return ++daily.count > DAILY_LIMIT;
+}
+
+function clientIp(c: Parameters<typeof getConnInfo>[0]): string {
+  const forwarded = TRUST_PROXY ? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() : undefined;
+  return forwarded || getConnInfo(c).remote.address || "unknown";
+}
+
 app.post("/api/review", bodyLimit({ maxSize: 200 * 1024 }), async (c) => {
-  const ip = getConnInfo(c).remote.address ?? "unknown";
-  if (rateLimited(ip)) return c.json({ error: "Too many reviews this hour. Please try again later." }, 429);
+  if (rateLimited(clientIp(c))) return c.json({ error: "Too many reviews this hour. Please try again later." }, 429);
 
   const body = ReviewRequestSchema.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "Send { text, ageBand } with a non-empty essay under 30,000 characters." }, 400);
   const { text, ageBand } = body.data;
+
+  if (dailyCapReached()) {
+    return c.json({ error: "AI feedback has reached today's limit. The quick check still works — please try AI feedback tomorrow." }, 429);
+  }
 
   try {
     const response = await client.beta.messages.parse({

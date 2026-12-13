@@ -30,8 +30,10 @@ jobs:
         env:
           # Project sites are served from https://<user>.github.io/<repo>/
           BASE_PATH: /${{ github.event.repository.name }}/
-          # GitHub Pages is static hosting only; there is no AI proxy server.
-          VITE_AI_ENABLED: "false"
+          # Set the repo variable AI_API_BASE (e.g. https://essay-coach-api.onrender.com) to turn on AI
+          # feedback; without it the site is built offline-only and hides the AI button.
+          VITE_API_BASE: ${{ vars.AI_API_BASE }}
+          VITE_AI_ENABLED: ${{ vars.AI_API_BASE != '' && 'true' || 'false' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
