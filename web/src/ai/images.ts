@@ -5,6 +5,8 @@ export interface PreparedImage {
   /** Object URL for showing a thumbnail; revoke when done. */
   previewUrl: string;
   name: string;
+  /** The original photo, kept at full resolution for on-device text recognition. */
+  file: Blob;
 }
 
 /** Claude downsizes anything larger, so bigger images only cost upload time. */
@@ -42,5 +44,5 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     reader.onerror = () => reject(new Error("Couldn't read the photo."));
     reader.readAsDataURL(blob);
   });
-  return { data, mediaType: "image/jpeg", previewUrl: URL.createObjectURL(blob), name: file.name };
+  return { data, mediaType: "image/jpeg", previewUrl: URL.createObjectURL(blob), name: file.name, file };
 }

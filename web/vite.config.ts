@@ -39,7 +39,16 @@ export default defineConfig({
       workbox: {
         // Precache the app shell, the analysis worker and the spelling dictionary so checks work offline.
         globPatterns: ["**/*.{js,css,html,svg,png,aff,dic}"],
+        // The on-device photo reader (~7 MB) is downloaded only when first used, then cached below.
+        globIgnores: ["**/tesseract/**"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes("/tesseract/"),
+            handler: "CacheFirst",
+            options: { cacheName: "ocr-engine", expiration: { maxEntries: 10 } },
+          },
+        ],
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),

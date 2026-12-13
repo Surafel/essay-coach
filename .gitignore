@@ -4,3 +4,4 @@ dist
 web/public/dict
 *.log
 *.tsbuildinfo
+web/public/tesseract
