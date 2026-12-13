@@ -1,4 +1,5 @@
-import { useInstallPrompt, useOnline, useRoute } from "./hooks";
+import { useOnline, useRoute } from "./hooks";
+import { useInstall } from "./install";
 import { ExercisesPage } from "./pages/ExercisesPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { ProgressPage } from "./pages/ProgressPage";
@@ -17,7 +18,7 @@ const NAV = [
 export function App() {
   const [page = "", id] = useRoute();
   const online = useOnline();
-  const install = useInstallPrompt();
+  const { platform, install } = useInstall();
 
   let content;
   switch (page) {
@@ -39,7 +40,13 @@ export function App() {
         </a>
         <div className="topbar-right">
           {!online && <span className="pill pill-warn" role="status">Offline</span>}
-          {install && <button className="btn btn-small" onClick={install}>Install app</button>}
+          {install ? (
+            <button className="btn btn-small" onClick={install}>Install app</button>
+          ) : (
+            platform !== "installed" && platform !== "unsupported" && page !== "settings" && (
+              <a className="btn btn-small" href="#/settings">Install app</a>
+            )
+          )}
         </div>
       </header>
       <nav className="tabs" aria-label="Main">

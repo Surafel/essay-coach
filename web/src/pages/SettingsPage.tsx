@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AGE_BANDS, type AgeBand } from "../../../shared/types";
+import { InstallHelp } from "../components/InstallHelp";
 import { clearAll, getSetting, setSetting } from "../db/db";
 import { BANDS } from "../rubrics/ageBands";
 
@@ -15,6 +16,8 @@ export function SettingsPage() {
   return (
     <section className="stack">
       <h1>Settings</h1>
+
+      <InstallHelp />
 
       <div className="card stack">
         <label className="field">

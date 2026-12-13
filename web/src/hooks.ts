@@ -33,26 +33,3 @@ export function useOnline(): boolean {
   }, []);
   return online;
 }
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-}
-
-/** Captures the browser's install prompt so we can offer an "Install app" button. */
-export function useInstallPrompt(): (() => void) | null {
-  const [evt, setEvt] = useState<BeforeInstallPromptEvent | null>(null);
-  useEffect(() => {
-    const on = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BeforeInstallPromptEvent);
-    };
-    const installed = () => setEvt(null);
-    window.addEventListener("beforeinstallprompt", on);
-    window.addEventListener("appinstalled", installed);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", on);
-      window.removeEventListener("appinstalled", installed);
-    };
-  }, []);
-  return evt ? () => void evt.prompt().then(() => setEvt(null)) : null;
-}
