@@ -31,12 +31,13 @@ function fromIssue(issue: Issue, sentence: string, young: boolean): Exercise | n
         prompt: "Several sentences in a row start the same way. Rewrite this one with a different opening (a time phrase, a describing word or a linking word).",
         checklist: ["Does it start with a different word now?", "Is it still a complete sentence?"] };
     case "spelling":
+    case "grammar":
     case "capital":
     case "lowercaseI":
     case "endPunctuation":
     case "spaceAfterPunct":
       return { ...base, type: "fix", title: "Proofread your sentence",
-        prompt: young ? "Find and fix the mistake in this sentence from your essay." : "Correct the spelling, capitalization or punctuation error in this sentence from your essay.",
+        prompt: young ? "Find and fix the mistake in this sentence from your essay." : "Correct the spelling, grammar, capitalization or punctuation error in this sentence from your essay.",
         modelAnswer: issue.suggestion, checklist: ["Did you check every word's spelling?", "Capital letter at the start? Punctuation at the end?"] };
     default:
       return null;

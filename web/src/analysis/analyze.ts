@@ -1,6 +1,7 @@
 import { SKILLS, SKILL_LABELS, type AgeBand, type Skill } from "../../../shared/types";
 import { BANDS } from "../rubrics/ageBands";
 import { conventionIssues } from "./conventions";
+import { grammarIssues } from "./grammar";
 import { fleschKincaidGrade, mean, segment, stdDev } from "./metrics";
 import { scoreEssay } from "./score";
 import { spellingIssues, type SpellChecker } from "./spelling";
@@ -32,8 +33,9 @@ export function analyze(text: string, ageBand: AgeBand, speller?: SpellChecker):
   const style = styleIssues(text, sentences, band);
   const conv = conventionIssues(text, sentences, band);
   const spelling = speller ? spellingIssues(sentences, speller, band) : [];
+  const grammar = grammarIssues(text, sentences, band);
 
-  const issues = markInline([...spelling, ...conv, ...style, ...vocab.issues, ...structure.issues]);
+  const issues = markInline([...spelling, ...grammar, ...conv, ...style, ...vocab.issues, ...structure.issues]);
   const lens = sentences.map((s) => s.words.length);
 
   const metrics: Metrics = {
@@ -49,7 +51,7 @@ export function analyze(text: string, ageBand: AgeBand, speller?: SpellChecker):
     vagueWordRate: vocab.vagueWordRate,
     passiveRate: sentences.length ? issues.filter((i) => i.kind === "passive").length / sentences.length : 0,
     spellingErrors: spelling.length,
-    conventionErrors: conv.length + issues.filter((i) => i.kind === "illusion").length,
+    conventionErrors: conv.length + grammar.length + issues.filter((i) => i.kind === "illusion").length,
     repeatedStarts: issues.filter((i) => i.kind === "repeatedStart").length,
     hasIntro: structure.hasIntro,
     hasConclusion: structure.hasConclusion,
