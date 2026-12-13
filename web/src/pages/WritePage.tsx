@@ -64,8 +64,13 @@ export function WritePage() {
         createdAt: Date.now(),
         evaluation,
       });
-      setDraft({ title: "", text: "" });
-      setPhotoNote(null);
+      // Clear the saved draft directly: navigating unmounts this page before the draft-saving
+      // effect would run for the emptied state, which left the old essay in the box.
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* storage unavailable */
+      }
       navigate(`/results/${id}`);
     } catch (e) {
       setError(`Something went wrong while checking your essay. ${(e as Error).message}`);
