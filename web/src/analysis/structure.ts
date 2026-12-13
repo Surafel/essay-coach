@@ -4,6 +4,7 @@ import { CONCLUSION_MARKERS, EXAMPLE_MARKERS, STOPWORDS, TRANSITIONS } from "./w
 
 export interface StructureFeatures {
   transitions: number;
+  distinctTransitions: number;
   hasIntro: boolean;
   hasConclusion: boolean;
   exampleMarkers: number;
@@ -26,6 +27,7 @@ export function analyzeStructure(text: string, paragraphs: Paragraph[], band: Ba
   const lower = text.toLowerCase();
   const issues: Issue[] = [];
   const transitions = countPhrases(lower, TRANSITIONS);
+  const distinctTransitions = TRANSITIONS.filter((t) => new RegExp(`\\b${t}\\b`).test(lower)).length;
   const exampleMarkers = countPhrases(lower, EXAMPLE_MARKERS);
 
   const first = paragraphs[0];
@@ -89,5 +91,5 @@ export function analyzeStructure(text: string, paragraphs: Paragraph[], band: Ba
     }
   });
 
-  return { transitions, hasIntro, hasConclusion, exampleMarkers, topicConsistency, issues };
+  return { transitions, distinctTransitions, hasIntro, hasConclusion, exampleMarkers, topicConsistency, issues };
 }

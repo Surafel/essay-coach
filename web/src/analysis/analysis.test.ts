@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AGE_BANDS, SKILLS } from "../../../shared/types";
 import { BANDS } from "../rubrics/ageBands";
@@ -8,16 +5,13 @@ import { SAMPLES } from "./__fixtures__/samples";
 import { analyze } from "./analyze";
 import { conventionIssues } from "./conventions";
 import { fleschKincaidGrade, mattr, segment, syllables } from "./metrics";
-import { createSpellChecker, type SpellChecker } from "./spelling";
+import { nodeSpellChecker } from "./__fixtures__/nodeSpeller";
+import type { SpellChecker } from "./spelling";
 import { styleIssues } from "./style";
 
 let speller: SpellChecker;
 beforeAll(() => {
-  const dictDir = dirname(fileURLToPath(import.meta.resolve("dictionary-en")));
-  speller = createSpellChecker(
-    readFileSync(join(dictDir, "index.aff"), "utf8"),
-    readFileSync(join(dictDir, "index.dic"), "utf8"),
-  );
+  speller = nodeSpellChecker();
 });
 
 const avg = (scores: Record<string, number>) => SKILLS.reduce((a, s) => a + scores[s], 0) / SKILLS.length;

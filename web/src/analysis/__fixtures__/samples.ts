@@ -50,3 +50,47 @@ Therefore, policy must create the conditions for change. Carbon pricing, for exa
 Ultimately, climate change challenges the assumption that economic growth and environmental stability are inherently opposed. Societies that embrace ambitious, equitable climate policies will not merely avoid catastrophe; they will build more resilient, healthier and more prosperous futures.`,
   },
 };
+
+/** Average essays for each band: sound structure, some errors, some vague or repetitive writing. */
+export const MID_SAMPLES: Record<AgeBand, string> = {
+  "8-10": `My Favourite Animal
+
+My favourite animal is the penguin. Penguins live in cold places like Antarctica. They are black and white and they waddle when they walk.
+
+Penguins cant fly but they are really good swimmers. They use there wings like flippers to swim fast in the sea. They eat fish and squid. The dad penguin keeps the egg warm on his feet for a long time.
+
+I like penguins because they are funny and cute. One day I want to go to the zoo and see a real penguin. I think penguins are the best animals in the world.`,
+  "11-13": `Why Every School Should Have a Garden
+
+Many schools have playgrounds and sports fields, but not many have gardens. I think every school should have a garden because it helps students learn, stay healthy and work together.
+
+First, a garden is a great way to learn science. Students can see how seeds grow into plants and learn what plants need, like sunlight and water. This is more interesting than just reading about it in a textbook. At my school we planted beans and measured them every week.
+
+Second, gardens can help students eat healthier. When kids grow their own vegetables they are more likely to try them. For example my friend never ate carrots until she grew them herself. Now she eats them all the time.
+
+Also, gardening teaches teamwork. Students have to share jobs like watering, weeding and picking. If someone forgets to water the plants they could die, so everyone has to be responsible.
+
+Some people might say gardens cost to much money or take too much time. However, a garden can be small and parents can help. In conclusion, school gardens are a good idea because they help students learn, eat well and work as a team.`,
+  "14-16": `Should Homework Be Banned?
+
+Homework has been part of school for a very long time, but many students and parents now question whether it is actually useful. While homework can help students practise skills, I believe it should be limited rather than completely banned.
+
+One argument against homework is that it causes stress. Many teenagers have busy lives with sports, jobs and family responsibilities. When they also have hours of homework every night, they can feel overwhelmed and tired. Some studies have shown that too much homework can lead to anxiety and lack of sleep, which actually makes learning harder.
+
+Another problem is that homework is not fair for everyone. Some students have quiet places to work and parents who can help them, but others do not. This means homework can make the gap between students bigger instead of smaller.
+
+On the other hand, homework does have some benefits. It gives students time to practise what they learned in class, and it can teach them how to manage their time. For subjects like maths and languages, regular practice is really important. If homework was banned completely, some students might fall behind.
+
+Overall, I think the best solution is to have less homework but make it more meaningful. Teachers should give short tasks that actually help students understand the lesson, instead of busy work. This way students can still practise without feeling stressed and exhausted. Homework should help learning, not get in the way of it.`,
+  "17+": `The Role of Social Media in Modern Politics
+
+Social media has changed many aspects of daily life, and politics is no exception. Platforms such as Twitter, Facebook and TikTok allow politicians to communicate directly with voters and enable citizens to share their opinions instantly. However, this shift has both positive and negative consequences for democracy.
+
+On the positive side, social media has made politics more accessible. In the past, people relied on newspapers and television to learn about political issues, and these sources were controlled by a small number of organisations. Today, anyone with a smartphone can follow politicians, read different viewpoints and participate in discussions. This has helped to engage younger voters, who might otherwise feel disconnected from politics. Movements such as climate strikes have used social media to organise protests around the world.
+
+However, social media also creates serious problems. One of the biggest issues is the spread of misinformation. False stories can spread very quickly online, and many users do not check whether information is accurate before sharing it. This can influence elections and reduce trust in institutions. In addition, algorithms tend to show users content that matches their existing beliefs, which can create echo chambers and increase polarisation.
+
+Another concern is the way politicians use social media. Short posts and videos encourage simple slogans rather than detailed policy discussion. Politicians may focus on getting attention rather than explaining complex issues, which can lower the quality of political debate.
+
+In conclusion, social media has made politics more open and participatory, but it has also introduced risks such as misinformation and polarisation. Governments and technology companies need to work together to reduce these problems, for example by improving fact-checking and making algorithms more transparent. Citizens also have a responsibility to think critically about what they read online. If these steps are taken, social media can strengthen democracy rather than weaken it.`,
+};

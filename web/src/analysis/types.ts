@@ -38,6 +38,8 @@ export interface Metrics {
   mattr: number;
   complexWordRate: number;
   transitionRate: number;
+  /** Number of different linking words/phrases used. */
+  distinctTransitions: number;
   vagueWordRate: number;
   passiveRate: number;
   spellingErrors: number;

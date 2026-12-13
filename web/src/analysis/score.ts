@@ -10,7 +10,32 @@ export const ramp = (x: number, lo: number, hi: number) =>
 export const inRange = (x: number, [a, b]: [number, number], tol: number) =>
   x < a ? ramp(x, a - tol, a) : x > b ? ramp(x, b + tol, b) : 1;
 
-const toScore = (q: number) => Math.max(1, Math.min(4, Math.round(1 + 3 * q)));
+/**
+ * Quality (0–1) needed for a score of 2, 3 and 4 in each skill. Calibrated against real Claude reviews
+ * of reference essays for every age band (src/analysis/__fixtures__/calibration.ts); re-check with
+ * `npx tsx scripts/calibrate.ts` after changing any scoring.
+ */
+const CUTS: Record<Skill, [number, number, number]> = {
+  ideas: [0.45, 0.65, 0.85],
+  organization: [0.45, 0.7, 0.99],
+  fluency: [0.55, 0.72, 0.95],
+  wordChoice: [0.3, 0.78, 0.9],
+  conventions: [-1, 0.6, 0.95], // a 1 is decided by error density instead (see below)
+  voice: [0.45, 0.72, 0.88],
+};
+const toScore = (skill: Skill, q: number) => 1 + CUTS[skill].filter((c) => q >= c).length;
+
+/**
+ * Conventions errors per 100 words, where repeats of the same kind of mistake count less
+ * (six missing capitals is one habit to fix, not six different problems).
+ */
+function weightedErrorRate(issues: Issue[], words: number): number {
+  const byKind = new Map<string, number>();
+  for (const i of issues) if (i.skill === "conventions") byKind.set(i.kind, (byKind.get(i.kind) ?? 0) + 1);
+  let weighted = 0;
+  for (const n of byKind.values()) weighted += 1 + 0.5 * (n - 1);
+  return (weighted / Math.max(1, words)) * 100;
+}
 
 interface Part {
   weight: number;
@@ -21,6 +46,8 @@ interface Part {
 
 export interface SkillResult {
   score: number;
+  /** Underlying 0–1 quality before mapping to the 1–4 score (used for calibration). */
+  q: number;
   /** Advice for the weakest parts, worst first. */
   tips: string[];
 }
@@ -30,6 +57,7 @@ export function scoreEssay(m: Metrics, issues: Issue[], band: BandTargets): Reco
     issues.filter((i) => i.skill === skill && (!kinds || kinds.includes(i.kind))).length;
   const sentences = Math.max(1, m.sentences);
   const thin = issues.filter((i) => i.kind === "thinParagraph").length;
+  const errorRate = weightedErrorRate(issues, m.words);
 
   const parts: Record<Skill, Part[]> = {
     ideas: [
@@ -139,7 +167,7 @@ export function scoreEssay(m: Metrics, issues: Issue[], band: BandTargets): Reco
     conventions: [
       {
         weight: 1,
-        q: 1 - ramp(((m.spellingErrors + m.conventionErrors) / Math.max(1, m.words)) * 100, 0, band.errorTolerance),
+        q: 1 - ramp(errorRate, 0, band.errorTolerance),
         tip: (y) =>
           m.spellingErrors >= m.conventionErrors
             ? y
@@ -179,12 +207,17 @@ export function scoreEssay(m: Metrics, issues: Issue[], band: BandTargets): Reco
     SKILLS.map((s) => {
       const ps = parts[s];
       const q = ps.reduce((a, p) => a + p.weight * p.q, 0);
-      const score = tooShort && s !== "conventions" ? Math.min(3, toScore(q)) : toScore(q);
+      let score = toScore(s, q);
+      // Only extremely error-dense writing is "beginning" in conventions.
+      if (s === "conventions" && errorRate > band.errorTolerance * 3) score = 1;
+      // A top organization score also needs varied linking words, not just "First… Second… Also…".
+      if (s === "organization" && m.distinctTransitions < band.paragraphs + 1) score = Math.min(score, 3);
+      if (tooShort && s !== "conventions") score = Math.min(3, score);
       const tips = ps
         .filter((p) => p.q < 0.75)
         .sort((a, b) => b.weight * (1 - b.q) - a.weight * (1 - a.q))
         .map((p) => p.tip(band.young));
-      return [s, { score, tips }];
+      return [s, { score, q, tips }];
     }),
   ) as Record<Skill, SkillResult>;
 }

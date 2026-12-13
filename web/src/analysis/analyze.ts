@@ -7,7 +7,7 @@ import { scoreEssay } from "./score";
 import { spellingIssues, type SpellChecker } from "./spelling";
 import { analyzeStructure } from "./structure";
 import { styleIssues } from "./style";
-import type { Evaluation, Issue, Metrics } from "./types";
+import type { Evaluation, Issue, Metrics, Paragraph } from "./types";
 import { analyzeVocabulary } from "./vocabulary";
 
 /** The offline evaluator only approximates these two skills. */
@@ -24,7 +24,7 @@ const STRENGTH_TEXT: Record<Skill, [young: string, older: string]> = {
 
 export function analyze(text: string, ageBand: AgeBand, speller?: SpellChecker): Evaluation {
   const band = BANDS[ageBand];
-  const paragraphs = segment(text);
+  const paragraphs = withoutTitle(segment(text));
   const sentences = paragraphs.flatMap((p) => p.sentences);
   const words = sentences.flatMap((s) => s.words);
 
@@ -48,6 +48,7 @@ export function analyze(text: string, ageBand: AgeBand, speller?: SpellChecker):
     mattr: vocab.mattr,
     complexWordRate: vocab.complexWordRate,
     transitionRate: sentences.length ? structure.transitions / sentences.length : 0,
+    distinctTransitions: structure.distinctTransitions,
     vagueWordRate: vocab.vagueWordRate,
     passiveRate: sentences.length ? issues.filter((i) => i.kind === "passive").length / sentences.length : 0,
     spellingErrors: spelling.length,
@@ -92,6 +93,20 @@ export function analyze(text: string, ageBand: AgeBand, speller?: SpellChecker):
     strengths,
     improvements,
   };
+}
+
+/**
+ * A short first line with no end punctuation, followed by more text, is the essay's title.
+ * It isn't judged as a sentence or paragraph (no "missing full stop", no "one-sentence paragraph").
+ */
+function withoutTitle(paragraphs: Paragraph[]): Paragraph[] {
+  const [first, ...rest] = paragraphs;
+  const looksLikeTitle =
+    rest.length > 0 &&
+    first.sentences.length === 1 &&
+    first.sentences[0].words.length <= 12 &&
+    !/[.!?]["'”’)]*$/.test(first.text.trim());
+  return looksLikeTitle ? rest : paragraphs;
 }
 
 const WIDE_KINDS = new Set(["longSentence", "thinParagraph", "singleParagraph"]);
