@@ -1,5 +1,9 @@
 # Essay Coach
 
+**Live app:** https://surafel.github.io/essay-coach/ — open it on any phone, tablet or computer and install it
+(Chrome/Edge: *Install app* button; iPhone/iPad: Safari → Share → *Add to Home Screen*; Mac Safari: File →
+*Add to Dock*). Instructions for each device are under **Settings** in the app.
+
 A Progressive Web App that evaluates essays for four age groups (8–10, 11–13, 14–16, 17+), explains
 weak areas with inline highlights, and gives targeted exercises to improve them.
 
@@ -30,7 +34,11 @@ npm run preview -w web        # serve the build at http://localhost:4173
 npm start -w server           # the AI proxy, if you want AI feedback
 ```
 
-Deploy `web/dist` to any static host and run `server/` somewhere Node can run. If they're on different
+Every push to `main` is tested and deployed to GitHub Pages by `.github/workflows/deploy-pages.yml`.
+The Pages build has no AI server, so it's built with `VITE_AI_ENABLED=false` and shows a note instead of the
+AI button.
+
+To host it elsewhere, deploy `web/dist` to any static host and run `server/` somewhere Node can run. If they're on different
 origins, build the web app with `VITE_API_BASE=https://your-api.example` and add the web origin to
 `ALLOWED_ORIGINS` in `server/.env`.
 
