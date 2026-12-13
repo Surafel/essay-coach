@@ -1,0 +1,11 @@
+{
+  "name": "essay-coach",
+  "private": true,
+  "workspaces": ["web", "server"],
+  "scripts": {
+    "dev": "npm run dev -w server & npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "npm test -w web",
+    "typecheck": "npm run typecheck -w web && npm run typecheck -w server"
+  }
+}

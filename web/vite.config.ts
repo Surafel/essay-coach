@@ -1,0 +1,39 @@
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: "autoUpdate",
+      includeAssets: ["favicon.svg", "apple-touch-icon.png"],
+      manifest: {
+        name: "Essay Coach",
+        short_name: "Essay Coach",
+        description: "Age-aware essay feedback and writing practice that works offline.",
+        theme_color: "#4338ca",
+        background_color: "#f7f7fb",
+        display: "standalone",
+        start_url: "/",
+        icons: [
+          { src: "pwa-192.png", sizes: "192x192", type: "image/png" },
+          { src: "pwa-512.png", sizes: "512x512", type: "image/png" },
+          { src: "maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      workbox: {
+        // Precache the app shell, the analysis worker and the spelling dictionary so checks work offline.
+        globPatterns: ["**/*.{js,css,html,svg,png,aff,dic}"],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        navigateFallbackDenylist: [/^\/api\//],
+      },
+    }),
+  ],
+  worker: { format: "es" },
+  server: {
+    // In development, forward AI review requests to the local proxy server.
+    proxy: { "/api": "http://localhost:8787" },
+  },
+  preview: { proxy: { "/api": "http://localhost:8787" } },
+});
